@@ -131,27 +131,25 @@ disk=$(df -h --total -x tmpfs -x devtmpfs | awk '$1=="total" {printf "%s/%s (%s)
 ### CPU usage
 
 ```bash
-cpu=$(top -bn1 | awk '/^%Cpu/ {printf "%.1f%%", 100 - $8}')
-```
-
-- `top -bn1` runs top in batch mode for one iteration.
-- `$8` is the idle percentage; `100 - idle` is the usage.
-
-A more interval-accurate alternative is:
-
-```bash
 cpu=$(vmstat 1 2 | tail -1 | awk '{printf "%.1f%%", 100 - $15}')
 ```
 
-`vmstat 1 2` takes two samples one second apart; the second line is the recent average.
+- `vmstat 1 2` takes two samples one second apart; the second line is the recent average.
+- `$15` is the idle percentage; `100 - idle` is the usage.
+
+Avoid using `top -bn1` with `$8` as the only method. When the CPU is 100% idle, `top` prints `ni,100.0` without a space, so `awk` sees `$8` as the text `id,` and reports `100.0%`. If you prefer `top`, split on commas as well:
+
+```bash
+cpu=$(top -bn1 | awk -F'[, ]+' '/^%Cpu/ {printf "%.1f%%", 100 - $8}')
+```
 
 ### Last reboot
 
 ```bash
-boot=$(who -b | awk '{print $3" "$4}')
+boot=$(uptime -s | cut -d: -f1,2)
 ```
 
-`who -b` prints the system boot time; `$3` and `$4` are the date and time.
+`uptime -s` prints the boot time as `YYYY-MM-DD HH:MM:SS`; `cut -d: -f1,2` keeps the date and the hour/minute. This is more reliable than `who -b`, whose column layout changes between systems and can end up printing only `Dec 3`.
 
 ### LVM active
 
@@ -253,8 +251,8 @@ phys_cpu=$(lscpu | awk '/Core\(s\) per socket:/ {cores=$4} /Socket\(s\):/ {socke
 vcpu=$(grep -c '^processor' /proc/cpuinfo)
 mem=$(free -m | awk '/^Mem:/ {printf "%s/%sMB (%.2f%%)", $3, $2, $3*100/$2}')
 disk=$(df -h --total -x tmpfs -x devtmpfs | awk '$1=="total" {printf "%s/%s (%s)", $3, $2, $5}')
-cpu=$(top -bn1 | awk '/^%Cpu/ {printf "%.1f%%", 100 - $8}')
-boot=$(who -b | awk '{print $3" "$4}')
+cpu=$(vmstat 1 2 | tail -1 | awk '{printf "%.1f%%", 100 - $15}')
+boot=$(uptime -s | cut -d: -f1,2)
 
 if lsblk | grep -q lvm; then
     lvm="yes"
