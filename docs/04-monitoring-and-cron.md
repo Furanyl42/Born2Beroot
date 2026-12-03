@@ -398,7 +398,7 @@ Remember that stopping cron stops **all** cron jobs, not only yours.
 
 ```bash
 timedatectl                              # show date, time and timezone
-sudo timedatectl set-timezone Europe/Madrid   # set your zone (keeps date/last-boot correct)
+sudo timedatectl set-timezone Europe/Brussels   # set your zone (keeps date/last-boot correct)
 ```
 
 
