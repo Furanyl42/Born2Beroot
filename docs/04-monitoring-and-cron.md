@@ -342,7 +342,6 @@ Important details:
 - At boot, cron may start before you log in. If no one is logged in, `wall` has no terminal to write to. You can use `@reboot sleep 10 && /usr/local/bin/monitoring.sh` to give the system a moment, but the evaluator will normally test while logged in.
 - **`PATH`** matters. Cron's default is usually only `/usr/bin:/bin`, but commands like `ip` may live in `/usr/sbin` or `/sbin`. Setting `PATH` in the crontab (or inside the script) prevents "command not found" errors.
 - **`MAILTO=""`** stops cron from trying to mail the script's output.
-- Put the script in `/usr/local/bin`, which is in the standard PATH and in your sudo `secure_path`.
 
 Verify:
 
