@@ -1,8 +1,8 @@
-# Part 4 - The monitoring script (you write it)
+# Part 4 - The monitoring script
 
-> **Important:** This script is part of your grade, so it is not provided as a finished file. The blocks below are building blocks: assemble them yourself and be ready to explain every line.
+> **Complete script:** The full version is at the end of this part ([4.9](#49-final-complete-script)). The sections before it explain how each line works, so you can still explain it at defense.
 
-Create a **bash** script `monitoring.sh` that shows this on **all terminals** with `wall`, with **no errors**:
+`monitoring.sh` is a **bash** script that shows this on **all terminals** with `wall`, with **no errors**:
 
 - OS architecture and kernel version
 - Number of physical processors
@@ -35,7 +35,7 @@ monitoring.sh  ->  builds text  ->  wall  ->  every logged-in terminal
 - **`wall`** broadcasts the finished text to all terminals.
 - **Cron** only starts the script on a schedule; it does not display anything itself.
 
-Build it in that order: get one value working, add the next, then add `wall`, then add cron.
+The sections below show how each value is collected and how the message is assembled.
 
 
 ## 4.2 Bash concepts you need
@@ -55,7 +55,7 @@ Build it in that order: get one value working, add the next, then add `wall`, th
 | `2>/dev/null` | Hide error messages. Use only for optional files; do not hide real bugs. |
 | `chmod +x` | Make the script executable. |
 
-Start with this skeleton:
+A minimal skeleton looks like this:
 
 ```bash
 #!/bin/bash
@@ -74,7 +74,7 @@ If your system is not in English, add `export LC_ALL=C` near the top so command 
 
 ## 4.3 Collecting each value
 
-Add one line at a time and run the script after each change. That makes errors easy to isolate.
+Each value is collected with a short command. The complete script at the end combines all of them.
 
 ### Architecture and kernel
 
@@ -238,7 +238,19 @@ EOF
 `wall` adds its own "Broadcast message from root@..." banner, which the subject says is optional. Do not use `echo` for the final output: `echo` goes to the script's stdout, which cron may mail or discard. `wall` is what reaches the terminals.
 
 
-## 4.5 Running it at boot and every 10 minutes
+## 4.5 Installing and running it at boot and every 10 minutes
+
+Save the complete script from [4.9](#49-final-complete-script) as `~/monitoring.sh`, then install it:
+
+```bash
+sudo install -o root -g root -m 755 ~/monitoring.sh /usr/local/bin/monitoring.sh
+```
+
+This copies it to `/usr/local/bin`, makes root the owner, and makes it executable. Run it once by hand to check the output:
+
+```bash
+sudo /usr/local/bin/monitoring.sh
+```
 
 `cron` is the daemon. `crontab` is the table of jobs. Edit **root's** crontab because the script needs root to read the sudo log and broadcast to every terminal:
 
@@ -306,43 +318,7 @@ sudo systemctl stop cron
 Remember that stopping cron stops **all** cron jobs, not only yours.
 
 
-## 4.6 Suggested build order
-
-1. Create a scratch script:
-
-   ```bash
-   vim ~/monitoring.sh
-   ```
-
-2. Add the shebang and `arch=$(uname -a)`.
-3. Add the `wall` block with only `#Architecture: $arch`.
-4. Run it:
-
-   ```bash
-   chmod +x ~/monitoring.sh
-   sudo ~/monitoring.sh
-   ```
-
-5. Add one new variable at a time, run again, and check the output.
-6. When it works, install it properly:
-
-   ```bash
-   sudo install -o root -g root -m 755 ~/monitoring.sh /usr/local/bin/monitoring.sh
-   ```
-
-   This copies it, makes root the owner, and sets it executable. A root-run script must not be writable by your normal user.
-
-7. Test it as root:
-
-   ```bash
-   sudo /usr/local/bin/monitoring.sh
-   ```
-
-8. Add the crontab lines and test with a one-minute schedule.
-9. Restore `*/10`, reboot, and confirm both the boot message and the ten-minute message.
-
-
-## 4.7 Common mistakes
+## 4.6 Common mistakes
 
 - **Cron says "command not found"** — set `PATH` in the crontab or use absolute paths.
 - **Script works by hand but not in cron** — cron's environment is minimal. Test with `sudo env -i PATH=/usr/bin:/bin HOME=/root /usr/local/bin/monitoring.sh`; if it fails on a command like `ip`, that command is missing from cron's default PATH.
@@ -354,7 +330,7 @@ Remember that stopping cron stops **all** cron jobs, not only yours.
 - **Using `sudo` inside the script** — unnecessary; cron already runs it as root, and sudo could prompt or fail without a terminal.
 
 
-## 4.8 What to explain at defense
+## 4.7 What to explain at defense
 
 - What each line of your script does and where the value comes from.
 - The difference between **physical CPU** and **vCPU** in a VM.
@@ -365,12 +341,68 @@ Remember that stopping cron stops **all** cron jobs, not only yours.
 - Why `@reboot` is there in addition to `*/10`.
 
 
-## 4.9 Optional: timezone
+## 4.8 Optional: timezone
 
 ```bash
 timedatectl                              # show date, time and timezone
 sudo timedatectl set-timezone Europe/Madrid   # set your zone (keeps date/last-boot correct)
 ```
+
+
+## 4.9 Final complete script
+
+This is the complete `monitoring.sh`, installed as `/usr/local/bin/monitoring.sh`:
+
+```bash
+#!/bin/bash
+
+export LC_ALL=C
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+arch=$(uname -a)
+phys_cpu=$(lscpu | awk '/Core\(s\) per socket:/ {cores=$4} /Socket\(s\):/ {sockets=$2} END {print cores*sockets}')
+vcpu=$(grep -c '^processor' /proc/cpuinfo)
+mem=$(free -m | awk '/^Mem:/ {printf "%s/%sMB (%.2f%%)", $3, $2, $3*100/$2}')
+disk=$(df -h --total -x tmpfs -x devtmpfs | awk '$1=="total" {printf "%s/%s (%s)", $3, $2, $5}')
+cpu=$(top -bn1 | awk '/^%Cpu/ {printf "%.1f%%", 100 - $8}')
+boot=$(who -b | awk '{print $3" "$4}')
+
+if lsblk | grep -q lvm; then
+    lvm="yes"
+else
+    lvm="no"
+fi
+
+connections=$(ss -tn state established | tail -n +2 | wc -l)
+users=$(who | wc -l)
+ipv4=$(ip -4 addr show scope global | awk '/inet / {print $2; exit}' | cut -d/ -f1)
+mac=$(ip link show | awk '/link\/ether/ {print $2; exit}')
+
+if [ -f /var/log/sudo/sudo.log ]; then
+    sudo_cmds=$(grep -c 'COMMAND=' /var/log/sudo/sudo.log)
+else
+    sudo_cmds=0
+fi
+
+wall <<EOF
+#Architecture: $arch
+#Physical CPU: $phys_cpu
+#vCPU: $vcpu
+#Memory Usage: $mem
+#Disk Usage: $disk
+#CPU load: $cpu
+#Last boot: $boot
+#LVM use: $lvm
+#TCP Connections: $connections ESTABLISHED
+#User log: $users
+#Network: IP $ipv4 ($mac)
+#Sudo: $sudo_cmds cmd
+EOF
+```
+
+`PATH` and `LC_ALL=C` keep the script consistent when cron runs it and keep command output in English. The sudo count uses the log path from Part 3; update it if you changed that path.
+
+Install and schedule it with the commands in [4.5](#45-installing-and-running-it-at-boot-and-every-10-minutes).
 
 ---
 [< Previous](./03-configure-the-server.md) | [Back to README](../README.md) | [Next >](./05-final-checks-and-signature.md)
