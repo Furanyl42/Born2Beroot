@@ -349,7 +349,7 @@ Verify:
 ```bash
 sudo crontab -u root -l
 sudo systemctl status cron
-journalctl -u cron -n 50 --no-pager
+sudo journalctl -u cron -n 50 --no-pager
 ```
 
 If `cron` is missing:
