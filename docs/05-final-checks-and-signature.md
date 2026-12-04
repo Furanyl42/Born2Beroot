@@ -11,7 +11,7 @@ sudo aa-status                  # AppArmor loaded
 sudo ss -tunlp | grep 4242      # sshd listening
 sudo chage -l <login>           # 30 / 2 / 7
 sudo chage -l root              # 30 / 2 / 7
-ls /var/log/sudo/               # logs exist, so logging actually works
+sudo ls /var/log/sudo/               # logs exist, so logging actually works
 ```
 
 Also test:
