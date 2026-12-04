@@ -4,7 +4,7 @@ Run these inside the VM. Each one checks a subject requirement.
 
 ```bash
 hostnamectl                     # <login>42
-lsblk                           # /boot, sda5_crypt, LVM root/home/var/tmp/swap
+lsblk                           # /boot, sda5_crypt, LVM root/home/swap
 groups <login>                  # sudo and user42
 sudo ufw status                 # only 4242
 sudo aa-status                  # AppArmor loaded

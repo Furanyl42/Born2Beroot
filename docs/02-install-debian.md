@@ -28,20 +28,19 @@ sda (10 GB)
          `- LVM group <hostname>-vg
              |- root    /
              |- home    /home
-             |- var     /var
-             |- tmp     /tmp
              `- swap_1  [SWAP]
 ```
 
 The small `/boot` stays unencrypted because GRUB must read the kernel before it can ask for the encryption passphrase. LVM sits inside the encrypted partition so the logical volumes can be resized or added later without repartitioning — that is also how you would add a `/srv` volume for the bonus services.
 
 1. Select the disk (the only one listed) and press **Enter**.
-2. Partitioning scheme: **Separate /home, /var and /tmp partitions**.
-   Spreading the system over several logical volumes mirrors the subject's example diagram and shows you understand what LVM is for.
+2. Partitioning scheme: **Separate /home partition**.
+   This gives three logical volumes inside the encrypted LVM (`root`, `home`,
+   `swap`), which satisfies the subject and keeps the setup simple.
 3. **Yes** to write the changes to disk and configure encrypted volumes.
-4. Enter an **encryption passphrase** twice and **write it down**.
+4. The installer first overwrites the encrypted volume with random data. You can press **Cancel** to skip it: a fresh virtual disk has nothing to hide, and skipping keeps a dynamically allocated disk small.
+5. Enter an **encryption passphrase** twice and **write it down**.
    This passphrase unlocks the disk at every boot, and there is no recovery if you lose it.
-5. The installer then overwrites the encrypted volume with random data. You can press **Cancel** to skip it: a fresh virtual disk has nothing to hide, and skipping keeps a dynamically allocated disk small.
 6. Review the summary, then **Finish partitioning and write changes to disk** &gt; **Yes**.
 
 > **Defense point:** the subject asks for "at least 2 encrypted partitions using LVM". This layout has one LUKS container (`sda5_crypt`) holding several logical volumes, exactly like the subject's own diagram. The encrypted partitions are the logical volumes: encryption sits at the LVM physical-volume level, so every LV below it is encrypted. Be ready to explain that.
