@@ -14,47 +14,39 @@ Start the VM and choose **Install** (not Graphical install). The text installer 
 
 ## 2.2 Partitioning
 
-Choose **Manual**. Target layout:
-
-The small `/boot` stays unencrypted because GRUB must read the kernel before it can ask for the encryption passphrase. LVM sits inside the encrypted partition so you can resize `root`, `swap` and `home` without repartitioning.
+Choose **Guided - use entire disk and set up encrypted LVM**. It builds in a
+few clicks the exact structure the subject asks for: a small unencrypted
+`/boot`, one LUKS-encrypted partition, and an LVM volume group carved into
+several logical volumes inside it.
 
 ```text
-sda
- |- sda1   500 MB   /boot         (not encrypted)
+sda (10 GB)
+ |- sda1   ~800 MB  /boot    (not encrypted)
+ |- sda2   extended container (1 KB placeholder)
  `- sda5   the rest (encrypted)
-     `- LVM group <login>42-vg
-         |- root   /
-         |- swap   [SWAP]
-         `- home   /home
+     `- sda5_crypt
+         `- LVM group <hostname>-vg
+             |- root    /
+             |- home    /home
+             |- var     /var
+             |- tmp     /tmp
+             `- swap_1  [SWAP]
 ```
 
-| Logical volume | 30 GB disk | 12 GB disk |
-|---|---|---|
-| root | 10G | 6G |
-| swap | 2G | 1G |
-| home | 5G | rest |
+The small `/boot` stays unencrypted because GRUB must read the kernel before it can ask for the encryption passphrase. LVM sits inside the encrypted partition so the logical volumes can be resized or added later without repartitioning — that is also how you would add a `/srv` volume for the bonus services.
 
-1. Select the disk and create a **new empty partition table** (`msdos` if asked).
-   This wipes any old table; `msdos` means the classic MBR layout used with BIOS.
-2. FREE SPACE &gt; **Create a new partition**: `500MB`, **Primary**, **Beginning**, Ext4, mount point **/boot**.
-   Primary and at the beginning keeps `/boot` simple and easy for the bootloader to find.
-3. FREE SPACE &gt; new partition: `max`, **Logical**, use as **physical volume for encryption**.
-   `Logical` avoids using another primary slot (four max). "Physical volume for encryption" marks it as a LUKS container instead of a filesystem.
-4. **Configure encrypted volumes** &gt; Yes &gt; **Create encrypted volumes**. Tick the **big** partition only (`sda5`). Finish.
-   Only the big partition is encrypted; `/boot` must remain readable to boot. Finish creates the mapper device `sda5_crypt`.
-5. The disk erase can be slow. You can cancel it (Tab to &lt;Cancel&gt;); a new virtual disk has nothing to wipe.
-   The erase overwrites the new volume with random data so unused space does not reveal which parts are used; a fresh disk has nothing to hide.
-6. Enter an **encryption passphrase** twice and **write it down**.
+1. Select the disk (the only one listed) and press **Enter**.
+2. Partitioning scheme: **Separate /home, /var and /tmp partitions**.
+   Spreading the system over several logical volumes mirrors the subject's example diagram and shows you understand what LVM is for.
+3. **Yes** to write the changes to disk and configure encrypted volumes.
+4. Enter an **encryption passphrase** twice and **write it down**.
    This passphrase unlocks the disk at every boot, and there is no recovery if you lose it.
-7. **Configure the Logical Volume Manager** &gt; Yes &gt; **Create volume group** `<login>42-vg`, tick `sda5_crypt`.
-   The volume group is the pool that the logical volumes are carved from.
-8. Create 3 logical volumes: `root`, `swap`, `home` (sizes above).
-   `root` holds the system, `home` your files, and `swap` is disk space used as extra memory.
-9. Finish. Set `root` = Ext4 on `/`, `home` = Ext4 on `/home`, `swap` = swap area.
-   Swap has no mount point because it is not a filesystem you browse.
-10. **Finish partitioning and write changes to disk** &gt; Yes.
+5. The installer then overwrites the encrypted volume with random data. You can press **Cancel** to skip it: a fresh virtual disk has nothing to hide, and skipping keeps a dynamically allocated disk small.
+6. Review the summary, then **Finish partitioning and write changes to disk** &gt; **Yes**.
 
-> **Note:** No Primary/Logical question? You have a GPT table, which works too. In BIOS mode create a **1 MB "Reserved BIOS boot area"** partition first, then the 500 MB `/boot`, then the encrypted one (it will be `sda3`). In EFI mode make a 500 MB "EFI System Partition" first. On GPT, the BIOS boot area is where GRUB stores its second stage, and the EFI partition holds the bootloader on UEFI systems.
+> **Defense point:** the subject asks for "at least 2 encrypted partitions using LVM". This layout has one LUKS container (`sda5_crypt`) holding several logical volumes, exactly like the subject's own diagram. The encrypted partitions are the logical volumes: encryption sits at the LVM physical-volume level, so every LV below it is encrypted. Be ready to explain that.
+
+> **Note:** in Guided mode the installer picks the volume sizes — that is fine, the subject's diagram is an example, not a set of requirements. Check the result with `lsblk` after the reboot, and remember LVM lets you add or resize volumes later (`lvcreate`, `lvextend`) whenever you need to.
 
 
 ## 2.3 Finish the installation

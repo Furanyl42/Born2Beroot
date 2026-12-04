@@ -22,7 +22,7 @@ The **netinst** image is small and installs only the packages you select, which 
    Otherwise VirtualBox answers the installer for you, and you lose the hostname and partitioning steps.
 3. 1024 MB RAM, 1-2 CPUs.
    Enough for a text-only server; more only wastes host resources.
-4. Disk: **VDI**, **dynamically allocated**, 12 GB (about 30.8 GB if you plan the bonus).
+4. Disk: **VDI**, **dynamically allocated**, 10 GB (30 GB or more if you plan the bonus).
    VDI is VirtualBox's native format; dynamic means the file grows as data is written instead of reserving the full size now.
 
 
