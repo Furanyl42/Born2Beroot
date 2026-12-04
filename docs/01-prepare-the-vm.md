@@ -20,10 +20,10 @@ The **netinst** image is small and installs only the packages you select, which 
    Use the required `<login>42` format; you will set the same value as the hostname inside Debian.
 2. Tick **Skip Unattended Installation**.
    Otherwise VirtualBox answers the installer for you, and you lose the hostname and partitioning steps.
-3. 1024 MB RAM, 1-2 CPUs.
-   Enough for a text-only server; more only wastes host resources.
-4. Disk: **VDI**, **dynamically allocated**, 10 GB (30 GB or more if you plan the bonus).
-   VDI is VirtualBox's native format; dynamic means the file grows as data is written instead of reserving the full size now.
+3. 1024 MB RAM, **1 CPU**.
+   A text-only server runs perfectly on one CPU (the subject's own example shows 1 physical CPU); add a second only if the install feels slow.
+4. Disk: **VDI**, **Pre-allocate Full Size (fixed)**, 10 GB (30 GB or more if you plan the bonus, on a storage with room for it).
+   A fixed size is predictable: the file stays at 10 GB, which matters when your storage has a hard quota. With a dynamic disk the file grows silently as data is written — and never shrinks without a manual compact.
 
 
 ## 1.4 Port forwarding for SSH
