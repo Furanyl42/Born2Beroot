@@ -69,6 +69,28 @@ sudo ss -tunlp | grep 4242          # list listening sockets and filter port 424
 
 `ss -tunlp` shows TCP/UDP (`-tu`), numeric (`-n`), listening (`-l`) sockets with their process (`-p`). `sshd` should appear on port 4242 for IPv4 and IPv6. If it is still on 22, a systemd socket (`ssh.socket`) is starting it with the old port; disabling that and enabling the service makes `sshd` read your config: `sudo systemctl disable --now ssh.socket && sudo systemctl enable --now ssh`.
 
+### Connect from the host
+
+With the port-forwarding rule from Part 1 (`127.0.0.1:4242` to the VM), you connect from the host with:
+
+```bash
+ssh <login>@127.0.0.1 -p 4242
+```
+
+**First connection:** SSH shows the server's fingerprint (a hash of its public host key) and asks you to trust it. Accepting stores it in `~/.ssh/known_hosts`, the file where SSH remembers every server you have contacted. From then on, any change of the server's key triggers a loud warning — that is SSH protecting you from a man-in-the-middle attack.
+
+**After rebuilding the VM** (same address, new host keys), you will see `WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!`. You changed the server yourself, so you know it is safe: delete the stale entry and reconnect.
+
+```bash
+ssh-keygen -f ~/.ssh/known_hosts -R "[127.0.0.1]:4242"
+```
+
+> In a real environment, never delete a known_hosts entry before verifying the new fingerprint on the server itself (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) — otherwise you would blindly accept whatever the middleman offers. Here you *are* the server administrator, so you know where the change came from.
+
+Two files, two directions — a classic defense question:
+- `~/.ssh/known_hosts` (client side): fingerprints of the **servers** you trust.
+- `~/.ssh/authorized_keys` (server side): public keys of the **users** allowed in without a password.
+
 
 ## 3.5 Firewall
 
